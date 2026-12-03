@@ -24,8 +24,9 @@ Steps (each needs your go-ahead):
    from pg_policies where schemaname = 'storage' and tablename = 'objects';
    ```
 3. `npx supabase login` and `npx supabase link --project-ref yajgzliiwwkvqvsfqtfs` (once).
-4. `npx supabase db push --dry-run`, then review the output and give an explicit OK.
-5. `npx supabase db push`.
+4. Dry run, then apply, with the `--remote=<url>` commands in [deploying.md](deploying.md#how-they-were-applied)
+   (a bare `db push` targets the local database in CLI 3.x).
+5. Review the dry-run output and give an explicit OK before the apply.
 6. Do the §1 app switch-over in the same deploy.
 7. `node --env-file=.env.local scripts/check-rls.mjs`: anon must see 0 rows in `entries` and
    `private_config`, and can't list `media`.
@@ -72,10 +73,7 @@ history, which is currently empty, so it applies just this file.
 
 ### Apply (only with approval)
 
-```bash
-npx supabase db push --dry-run   # shows exactly what would run
-npx supabase db push
-```
+Use the `--remote=<url>` dry-run and apply commands in [deploying.md](deploying.md#how-they-were-applied).
 
 ### Then switch the app over (same deploy, in this order)
 

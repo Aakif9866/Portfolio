@@ -95,6 +95,7 @@ Confirmed from the database's own record (read-only check):
 | `20261119000003_article_media` | Blog columns: `tags`, `cover_image_url`, `video_url` |
 | `20261122000000_project_card` | Share-card columns on `projects` (applied 2026-11-22) |
 | `20261122000001_drop_project_card` | Drops them again after the card was removed (applied 2026-11-22) |
+| `20261203000000_articles_tested_with_nullable` | Makes `articles.tested_with` optional, as the admin form already treats it (applied 2026-12-03) |
 
 ### How they were applied
 
@@ -107,9 +108,13 @@ Confirmed from the database's own record (read-only check):
    ```sh
    PGPASSWORD="$(grep '^SUPABASE_DB_PASSWORD=' .env | cut -d= -f2-)" \
    npx -y supabase@latest db push --dry-run \
-     --db-url "postgresql://postgres.yajgzliiwwkvqvsfqtfs@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"
+     --remote="postgresql://postgres.yajgzliiwwkvqvsfqtfs@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"
    ```
-4. **Apply** (same command without `--dry-run`), after explicit approval.
+   CLI 3.x: `--remote=<url>` replaces the deprecated `--db-url`, and a bare `db push` now targets
+   the *local* database, so always pass `--remote`.
+4. **Apply**: the same command with `--yes` in place of `--dry-run`, after explicit approval. The
+   CLI refuses hosted changes without `--yes` (or `SUPABASE_YES` exported in the shell), and Claude
+   Code's auto mode blocks an agent from passing it, so run this step in your own terminal.
 5. **Verify.** Check the migration record, and run the security check that proves visitors still
    see only published content: `node --env-file=.env.local scripts/check-rls.mjs`.
 
