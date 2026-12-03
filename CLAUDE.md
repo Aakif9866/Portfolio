@@ -16,8 +16,8 @@ at the end of the session.
 ## Orientation
 
 - **Entry points:** `src/app/` routes, `src/app/admin/actions.ts` (every admin write),
-  `src/lib/queries.ts` (every public read), `src/middleware.ts` (session refresh, `/admin`
-  redirect, visit counter).
+  `src/lib/queries.ts` (every public read), `src/middleware.ts` (session refresh and `/admin`
+  redirect, on `/admin` and `/login` only), `src/app/api/visit/route.ts` (visit counter).
 - Before changing a public page, read `src/lib/db.ts`; before changing an admin form, read
   `src/lib/admin-fields.ts`. Those two files carry the rules the rest of the code assumes.
 - Grep for callers before editing a shared helper in `src/lib` — one guard there beats a guard in

@@ -8,6 +8,7 @@ import { getContact, getPalette } from "@/lib/contact";
 import { PALETTES } from "@/lib/palettes";
 import { SITE_URL } from "@/lib/site";
 import { ScrollReveal } from "@/components/scroll-reveal";
+import { VisitBeacon } from "@/components/visit-beacon";
 
 export const metadata: Metadata = {
   title: { default: "Aakif — Software Engineer", template: "%s · Aakif" },
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main id="main">{children}</main>
         <Footer visits={visits} contact={contact} />
         <ScrollReveal />
+        <VisitBeacon />
       </body>
     </html>
   );

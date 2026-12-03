@@ -5,7 +5,7 @@ import { fetchOrThrow } from "./db";
  * The one metric this site tracks: total page views, stored as a single
  * site_config row. No new table, no per-visitor identity.
  *
- * Recorded from middleware via waitUntil, so it never delays a page.
+ * Reported by the browser after the page loads (POST /api/visit), so it never delays a page.
  * One atomic call: increment_visit_count() (migration 20261118000000).
  */
 const KEY = "visit_count";

@@ -35,7 +35,7 @@ Create `.env.local` with:
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public (anon) key. Safe in the browser because every table has RLS |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only. Used **only** by the visit counter in `middleware.ts`. Never prefix with `NEXT_PUBLIC_` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only. Used **only** by the visit counter (`/api/visit`). Never prefix with `NEXT_PUBLIC_` |
 | `AI_API_KEY` (or `DEEPSEEK_API_KEY`) | Optional. Server-only key for the workspace AI buttons. Without it the buttons are hidden |
 | `AI_BASE_URL`, `AI_MODEL` | Optional. Default `https://api.deepseek.com` and `deepseek-chat`; any OpenAI-compatible provider works |
 | `AI_MONTHLY_TOKEN_CAP` | Optional. Default 2,000,000; AI calls are refused past it for the rest of the month |
@@ -79,9 +79,10 @@ time the palette opens, so pages don't carry it. Phones get a menu button. Light
 applied before the first paint.
 
 Public pages are prerendered and refreshed every 5 minutes (ISR). `/projects` is static too: its
-`?tech=` filter runs in the browser (`src/components/tech-filter.tsx`). Middleware does no network
-work on public pages: the visit is recorded after the response (`waitUntil`), and the session is
-only refreshed on `/admin` and `/login`.
+`?tech=` filter runs in the browser (`src/components/tech-filter.tsx`). Middleware runs only on `/admin`
+and `/login` (session refresh), so public pages are served straight from the CDN. Functions run in
+Mumbai (`bom1`, `vercel.json`), next to the Supabase database; the default region (Washington)
+added ≈0.2 s to every query and ≈0.1–0.2 s to every page.
 
 **Measured** (local production build, median of 10 warm requests, 2026-11-18):
 
@@ -222,9 +223,9 @@ A test fails if a public page adds a query that bypasses `fetchOrThrow`.
 
 **Visit counter.** The site tracks one number: total page views, stored in
 `site_config.visit_count`. It stores no IPs, user agents or per-visitor data, and uses no
-third-party analytics. `middleware.ts` adds one per real page view, after the response is sent, via one atomic
-`increment_visit_count()` call. Admin pages, the login page
-and link prefetches aren't counted. If the count can't be read, it is hidden rather than shown
+third-party analytics. The browser reports one per real page view after it loads (`src/components/visit-beacon.tsx` →
+`POST /api/visit` → one atomic `increment_visit_count()` call). Admin pages, the login page, link
+prefetches, bots and visits without JavaScript aren't counted. If the count can't be read, it is hidden rather than shown
 as 0.
 
 ---

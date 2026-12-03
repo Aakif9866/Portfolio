@@ -1,22 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { recordVisit } from "@/lib/visits";
+import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Counts page views and guards /admin. Public pages never wait on the network here:
- * the visit is recorded after the response is sent (waitUntil), and the Supabase
- * session is only refreshed on /admin and /login, the only routes that read it.
+ * Guards /admin and refreshes the Supabase session on /admin and /login, the only routes that
+ * read it. Public pages don't run middleware at all, so they are served straight from the CDN;
+ * page views are counted by the browser (src/components/visit-beacon.tsx).
  */
-export async function middleware(request: NextRequest, event: NextFetchEvent) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAdmin = pathname.startsWith("/admin");
   const isLogin = pathname === "/login";
-
-  if (!isAdmin && !isLogin) {
-    // Real navigations only, not Link prefetches. A failed count must never affect the page.
-    if (!request.headers.get("next-router-prefetch")) event.waitUntil(recordVisit().catch(() => {}));
-    return NextResponse.next({ request });
-  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
@@ -58,6 +51,5 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  // Static assets, generated icons and data routes are neither page views nor session-bearing.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon|search.json|.*\\.(?:svg|png|jpg|webp|json|xml)$).*)"],
+  matcher: ["/admin/:path*", "/login"],
 };
