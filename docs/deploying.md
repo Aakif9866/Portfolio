@@ -96,7 +96,7 @@ Confirmed from the database's own record (read-only check):
 | `20261122000000_project_card` | Share-card columns on `projects` (applied 2026-11-22) |
 | `20261122000001_drop_project_card` | Drops them again after the card was removed (applied 2026-11-22) |
 | `20261203000000_articles_tested_with_nullable` | Made `articles.tested_with` nullable — a symptom fix, reverted by `…0002` (applied 2026-12-03) |
-| `20261203000002_articles_tested_with_not_null` | Undoes the one above: the real bug was the form sending `tested_with` (a jsonb list) as text; it is now a one-per-line list field (written 2026-12-03, not yet applied) |
+| `20261203000002_articles_tested_with_not_null` | Undoes the one above: the real bug was the form sending `tested_with` (a jsonb list) as text; it is now a one-per-line list field (applied 2026-12-03) |
 
 ### How they were applied
 
