@@ -95,8 +95,8 @@ Confirmed from the database's own record (read-only check):
 | `20261119000003_article_media` | Blog columns: `tags`, `cover_image_url`, `video_url` |
 | `20261122000000_project_card` | Share-card columns on `projects` (applied 2026-11-22) |
 | `20261122000001_drop_project_card` | Drops them again after the card was removed (applied 2026-11-22) |
-| `20261203000000_articles_tested_with_nullable` | Makes `articles.tested_with` optional, as the admin form already treats it (applied 2026-12-03) |
-| `20261203000001_articles_optional_fields_nullable` | Same for `body_md` and `difficulty` (Article and Level), so leaving them empty no longer fails (written 2026-12-03, not yet applied) |
+| `20261203000000_articles_tested_with_nullable` | Made `articles.tested_with` nullable — a symptom fix, reverted by `…0002` (applied 2026-12-03) |
+| `20261203000002_articles_tested_with_not_null` | Undoes the one above: the real bug was the form sending `tested_with` (a jsonb list) as text; it is now a one-per-line list field (written 2026-12-03, not yet applied) |
 
 ### How they were applied
 

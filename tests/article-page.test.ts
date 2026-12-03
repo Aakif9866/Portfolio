@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-const base = { topic_id: null, topics: null, difficulty: null, reading_minutes: null, state: "published", last_reviewed_at: null, tested_with: null, position: 0, updated_at: "2026-11-19T00:00:00Z", cover_image_url: null };
+const base = { topic_id: null, topics: null, difficulty: null, reading_minutes: null, state: "published", last_reviewed_at: null, tested_with: [], position: 0, updated_at: "2026-11-19T00:00:00Z", cover_image_url: null };
 const posts = [
   { ...base, id: "1", slug: "rls-video", title: "RLS in 10 minutes </script>", dek: "Watch then read.", body_md: "## One\n\ntext\n\nhttps://youtu.be/aaaaaaaaaaa", published_at: "2026-11-19T00:00:00Z", tags: ["Postgres", "Security"], video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
   { ...base, id: "2", slug: "pooling", title: "Connection pooling", dek: null, body_md: "x", published_at: "2026-11-01T00:00:00Z", tags: ["postgres"], video_url: null },

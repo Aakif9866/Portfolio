@@ -6,6 +6,7 @@
  */
 import { SECTION_LABEL, SECTION_ORDER, TECH_GROUPS } from "./types";
 import { EXPERIMENT_STATUS, PROJECT_STATUS } from "./labels";
+import { slugify } from "./entries";
 
 export type Option = { value: string; label: string };
 
@@ -22,14 +23,19 @@ export type Field = {
   options?: readonly Option[];
   /** url fields only: show an Upload button that stores the file in Supabase Storage and fills in its link. */
   upload?: boolean;
+  /**
+   * Stored when the field is left empty. Only for NOT NULL columns that have a database default:
+   * an emptied input arrives as null, and an explicit null skips the column default.
+   */
+  default?: string | unknown[];
 };
 
 const opts = (map: Record<string, { label: string }>): Option[] =>
   Object.entries(map).map(([value, v]) => ({ value, label: v.label }));
 
 const SLUG: Field = {
-  name: "slug", label: "URL slug", type: "slug", required: true, advanced: true,
-  help: "The last part of the page address. Lowercase letters, numbers and hyphens.", placeholder: "my-project",
+  name: "slug", label: "URL slug", type: "slug", advanced: true,
+  help: "The last part of the page address. Leave empty to generate it from the title.", placeholder: "my-project",
 };
 const POSITION: Field = {
   name: "position", label: "Sort order", type: "number", advanced: true,
@@ -49,7 +55,7 @@ export const FIELDS = {
     { name: "demo_url", label: "Live demo link", type: "url", placeholder: "https://…" },
     { name: "featured", label: "Feature on the home page", type: "checkbox", help: "Up to four featured projects appear on the home page." },
     SLUG,
-    { name: "kind", label: "Type", type: "select", advanced: true, options: ["project", "experiment", "research", "learning", "prototype"].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })) },
+    { name: "kind", label: "Type", type: "select", advanced: true, default: "project", options: ["project", "experiment", "research", "learning", "prototype"].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })) },
     { name: "team_size", label: "Team size", type: "number", advanced: true },
     { name: "hero_image_url", label: "Hero image", type: "url", advanced: true, upload: true, help: "Upload an image or paste a link." },
     POSITION,
@@ -75,8 +81,8 @@ export const FIELDS = {
     { name: "title", label: "Diagram title", type: "text", required: true, placeholder: "Request flow" },
     { name: "description", label: "Description", type: "textarea", rows: 2, help: "One or two sentences shown above the diagram." },
     { name: "image_url", label: "Diagram image", type: "url", upload: true, help: "Upload a screenshot of the diagram or paste a link. Enough on its own — the interactive boxes below are optional." },
-    { name: "nodes", label: "Boxes (JSON)", type: "json", rows: 8, advanced: true, help: 'Interactive diagram boxes: [{"id":"api","label":"API","tech":"Node.js","x":0,"y":0,"explanation":"…"}]' },
-    { name: "edges", label: "Connections (JSON)", type: "json", rows: 5, advanced: true, help: 'Arrows between boxes: [{"from":"api","to":"db","label":"writes"}]' },
+    { name: "nodes", label: "Boxes (JSON)", type: "json", rows: 8, advanced: true, default: [], help: 'Interactive diagram boxes: [{"id":"api","label":"API","tech":"Node.js","x":0,"y":0,"explanation":"…"}]' },
+    { name: "edges", label: "Connections (JSON)", type: "json", rows: 5, advanced: true, default: [], help: 'Arrows between boxes: [{"from":"api","to":"db","label":"writes"}]' },
     POSITION,
   ],
   technologies: [
@@ -91,14 +97,14 @@ export const FIELDS = {
   articles: [
     { name: "title", label: "Title", type: "text", required: true },
     { name: "dek", label: "Summary", type: "textarea", rows: 2, help: "One or two sentences under the title and in the article list." },
-    { name: "body_md", label: "Article", type: "markdown", rows: 18, help: "Markdown. Every save keeps the previous version under Revisions." },
+    { name: "body_md", label: "Article", type: "markdown", rows: 18, default: "", help: "Markdown. Every save keeps the previous version under Revisions." },
     { name: "video_url", label: "Companion video", type: "url", placeholder: "https://youtu.be/…", help: "A YouTube link plays at the top of the article and marks it as a video post. Other links show as “Watch the video”. To embed more videos in the text, paste a YouTube link on its own line." },
     { name: "tags", label: "Tags", type: "lines", rows: 3, help: "One per line. Each tag gets its own page and is used to suggest related posts." },
     { name: "cover_image_url", label: "Cover image", type: "url", upload: true, help: "Shown on the article and in the list, and used when the post is shared. Without one, the video's thumbnail is used, then a generated card." },
-    { name: "difficulty", label: "Level", type: "select", options: [{ value: "intro", label: "Introductory" }, { value: "working", label: "Working knowledge" }, { value: "deep", label: "Deep dive" }] },
+    { name: "difficulty", label: "Level", type: "select", default: "working", options: [{ value: "intro", label: "Introductory" }, { value: "working", label: "Working knowledge" }, { value: "deep", label: "Deep dive" }] },
     { name: "reading_minutes", label: "Reading time (minutes)", type: "number", help: "Leave empty to calculate it from the text." },
     { name: "last_reviewed_at", label: "Last reviewed", type: "date", help: "Optional. Shown on the article as “Reviewed <date>”." },
-    { name: "tested_with", label: "Tested with", type: "text", placeholder: "Next.js 15.5, Postgres 17" },
+    { name: "tested_with", label: "Tested with", type: "lines", rows: 3, default: [], placeholder: "Next.js 15.5\nPostgres 17", help: "One per line." },
     SLUG,
     POSITION,
   ],
@@ -143,6 +149,24 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
+ * Fills in what an empty form field means before validation: a field's `default` replaces null,
+ * a new row's empty slug is generated from its title (or name), and an emptied slug on update
+ * keeps the current one.
+ */
+export function prepareRow(table: EditableTable, row: Record<string, unknown>, creating: boolean): Record<string, unknown> {
+  const out = { ...row };
+  for (const f of FIELDS[table] as Field[]) {
+    if (f.default !== undefined && f.name in out && out[f.name] === null) out[f.name] = f.default;
+    if (f.type === "slug" && (f.name in out || creating) && !out[f.name]) {
+      const source = out.title ?? out.name;
+      if (creating && typeof source === "string" && source.trim()) out[f.name] = slugify(source, "item");
+      else delete out[f.name];
+    }
+  }
+  return out;
+}
+
+/**
  * Server-side validation. `creating` requires every required field; an update
  * only checks the fields it sends (e.g. a revision restore sends title + body).
  * Returns null when valid, otherwise a readable message naming the field.
@@ -167,7 +191,10 @@ export function validateRow(table: EditableTable, row: Record<string, unknown>, 
       case "slug": if (!SLUG_RE.test(s)) return `${f.label} can only contain lowercase letters, numbers and single hyphens.`; break;
       case "url": if (!URL_RE.test(s)) return `${f.label} must start with http:// or https://.`; break;
       case "date": if (!DATE_RE.test(s) || Number.isNaN(Date.parse(s))) return `${f.label} must be a valid date.`; break;
-      case "number": if (typeof v !== "number" || !Number.isInteger(v)) return `${f.label} must be a whole number.`; break;
+      case "number":
+        if (typeof v !== "number" || !Number.isInteger(v)) return `${f.label} must be a whole number.`;
+        if (f.name === "team_size" && v < 1) return `${f.label} must be at least 1.`;
+        break;
       case "project": if (!UUID_RE.test(s)) return `Choose a project.`; break;
       case "select": if (f.options && !f.options.some((o) => o.value === s)) return `${f.label}: “${s}” is not one of the options.`; break;
       case "json": if (!Array.isArray(v)) return `${f.label} must be a JSON list ([…]).`; break;

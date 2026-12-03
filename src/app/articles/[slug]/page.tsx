@@ -111,7 +111,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             <span>By {SITE_NAME}</span>
             {a.published_at && <time dateTime={a.published_at}>Published {fullDate(a.published_at)}</time>}
             {a.last_reviewed_at && <span>Reviewed {fullDate(a.last_reviewed_at)}</span>}
-            {a.tested_with && <span>Tested with {a.tested_with}</span>}
+            {a.tested_with?.length ? <span>Tested with {a.tested_with.join(", ")}</span> : null}
           </div>
         </div>
       </header>

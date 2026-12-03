@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
-import { validateRow, type EditableTable } from "@/lib/admin-fields";
+import { prepareRow, validateRow, type EditableTable } from "@/lib/admin-fields";
 import { assertTable, canTransition, parseRowForm } from "@/lib/form";
 import { isSiteKey } from "@/lib/site-content";
 import { MEDIA_BUCKET, checkUpload, isMediaPath, mediaPath } from "@/lib/media";
@@ -46,7 +46,7 @@ export async function saveRow(formData: FormData): Promise<ActionResult> {
 
   const parsed = parseRowForm(formData);
   if (!parsed.ok) return parsed;
-  const row = parsed.row;
+  const row = prepareRow(table, parsed.row, !id);
 
   const invalid = validateRow(table, row, !id);
   if (invalid) return { ok: false, message: invalid };

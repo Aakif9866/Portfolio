@@ -231,9 +231,9 @@ export function weekLabel(monday: string) {
 export const IDEA_COLUMNS = ["someday", "next", "active", "dropped"] as const;
 export const ideaColumn = (status: string | null) => (status && (IDEA_COLUMNS as readonly string[]).includes(status) ? status : "someday");
 
-/** A URL slug for a new draft project from an idea's title. */
-export function slugify(title: string) {
-  return title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "") || "project";
+/** A URL slug from a title: lowercase letters, numbers and single hyphens. */
+export function slugify(title: string, fallback = "project") {
+  return title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "") || fallback;
 }
 
 /* ── jobs ─────────────────────────────────────────────────────────────────── */

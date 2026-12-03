@@ -7,7 +7,7 @@ import { deleteRow, reorder, setState, uploadMedia, type ActionResult } from "./
 import { ACCEPT, MAX_BYTES } from "@/lib/media";
 import { MarkdownEditor } from "./markdown-editor";
 import type { Field, Option } from "@/lib/admin-fields";
-import { stateActions } from "@/lib/form";
+import { encode, stateActions } from "@/lib/form";
 import { PUBLISH_STATE, statusLabel } from "@/lib/labels";
 
 type Action = (fd: FormData) => Promise<ActionResult>;
@@ -21,14 +21,6 @@ export const BTN = {
   quiet: "inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-raised hover:text-ink disabled:opacity-50",
   danger: "inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/30 px-3 py-1.5 text-[13px] text-rose-600 transition-colors hover:bg-rose-500/10 dark:text-rose-400 disabled:opacity-50",
 };
-
-function encode(f: Field) {
-  if (f.type === "number") return `num:${f.name}`;
-  if (f.type === "checkbox") return `bool:${f.name}`;
-  if (f.type === "json") return `json:${f.name}`;
-  if (f.type === "lines") return `lines:${f.name}`;
-  return f.name;
-}
 
 /* ── page header ─────────────────────────────────────────────────────────── */
 export function AdminHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
@@ -78,7 +70,7 @@ function FieldInput({ f, value, projects }: { f: Field; value: unknown; projects
   const asText =
     f.type === "json" ? (value ? JSON.stringify(value, null, 2) : "")
     : f.type === "lines" ? (Array.isArray(value) ? (value as string[]).join("\n") : "")
-    : value === null || value === undefined ? "" : String(value);
+    : value === null || value === undefined ? (typeof f.default === "string" ? f.default : "") : String(value);
   const common = { id, name: encode(f), "aria-describedby": f.help ? helpId : undefined };
   const options = f.type === "project" ? projects ?? [] : f.options ?? [];
 
@@ -104,7 +96,7 @@ function FieldInput({ f, value, projects }: { f: Field; value: unknown; projects
       </label>
       {f.type === "select" || f.type === "project" ? (
         <select {...common} defaultValue={asText} required={f.required} className={`${INPUT} mt-1.5`}>
-          <option value="">{f.required ? "Choose…" : "—"}</option>
+          {f.default === undefined && <option value="">{f.required ? "Choose…" : "—"}</option>}
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ) : f.type === "markdown" ? (

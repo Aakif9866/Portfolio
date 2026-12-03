@@ -3,7 +3,16 @@
  * publication changes are allowed. Kept out of the "use server" module so
  * they can be unit-tested without a request or a database.
  */
-import { FIELDS, type EditableTable } from "./admin-fields";
+import { FIELDS, type EditableTable, type Field } from "./admin-fields";
+
+/** A field's form-input name: its type as a prefix, decoded again by parseRowForm. */
+export function encode(f: Field) {
+  if (f.type === "number") return `num:${f.name}`;
+  if (f.type === "checkbox") return `bool:${f.name}`;
+  if (f.type === "json") return `json:${f.name}`;
+  if (f.type === "lines") return `lines:${f.name}`;
+  return f.name;
+}
 
 /** Tables the admin may write through the generic actions. */
 export function assertTable(t: string): EditableTable {
